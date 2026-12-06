@@ -31,6 +31,9 @@ const WATCH_RETRY_MS = 1000
 // webui restart. Only whole lines within this window are used.
 const BACKFILL_BYTES = 64 * 1024
 
+// Rewrite oversized logs down to a bounded tail before they consume the volume.
+const MAX_LOG_BYTES = 256 * 1024 * 1024
+
 const LOG_FILE = path.resolve(POGOLO_LOG)
 const LOG_DIRECTORY = path.dirname(LOG_FILE)
 
@@ -99,12 +102,48 @@ async function readNewData(handle: fsp.FileHandle, size: number) {
 	emitText(buffer.subarray(0, bytesRead).toString('utf8'))
 }
 
+// Keep whole lines from the tail, limited by both replay bounds. Data is read
+// through `size`, so lines appended while trimming remain for the next read.
+async function truncateLog(handle: fsp.FileHandle, size: number): Promise<number> {
+	const tailStart = Math.max(0, size - BACKFILL_BYTES)
+	const buffer = Buffer.alloc(size - tailStart)
+	const {bytesRead} = await handle.read(buffer, 0, buffer.length, tailStart)
+	let text = buffer.subarray(0, bytesRead).toString('utf8')
+
+	// The byte window may begin halfway through a line.
+	if (tailStart > 0) {
+		const firstBreak = text.indexOf('\n')
+		text = firstBreak === -1 ? '' : text.slice(firstBreak + 1)
+	}
+
+	const hasFinalNewline = text.endsWith('\n')
+	const lines = text.split('\n')
+	if (hasFinalNewline) lines.pop()
+	if (lines.length > HISTORY_LIMIT) {
+		text = lines.slice(-HISTORY_LIMIT).join('\n') + (hasFinalNewline ? '\n' : '')
+	}
+
+	const retained = Buffer.from(text)
+	await handle.truncate(0)
+	let written = 0
+	while (written < retained.length) {
+		const {bytesWritten} = await handle.write(retained, written, retained.length - written, written)
+		if (bytesWritten === 0) throw new Error('Failed to write retained log tail')
+		written += bytesWritten
+	}
+
+	console.info(`Truncated pogolo log from ${size} to ${written} bytes`)
+	return written
+}
+
 // Run one read pass. Never call this directly — go through drain().
 async function readOnce() {
 	let handle: fsp.FileHandle | undefined
 
 	try {
-		handle = await fsp.open(LOG_FILE, 'r')
+		const pathStats = await fsp.stat(LOG_FILE)
+		const canTrim = pathStats.size >= MAX_LOG_BYTES
+		handle = await fsp.open(LOG_FILE, canTrim ? 'r+' : 'r')
 		const stats = await handle.stat()
 
 		const isNewFile = inode !== undefined && stats.ino !== inode
@@ -133,6 +172,9 @@ async function readOnce() {
 		inode = stats.ino
 
 		await readNewData(handle, stats.size)
+		if (canTrim && stats.size >= MAX_LOG_BYTES) {
+			offset = await truncateLog(handle, stats.size)
+		}
 	} catch (error) {
 		// The file may not exist until pogolo first writes to it; just wait.
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
