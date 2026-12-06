@@ -34,7 +34,7 @@ export default function About() {
 				</Button>
 			</DialogTrigger>
 			<DialogContent
-				className='bg-card-gradient overflow-scroll backdrop-blur-2xl border-line border-[0.5px] rounded-2xl max-h-[90vh] flex flex-col sm:max-w-[100vw] sm:max-h-screen md:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl 2xl:top-1/6'
+				className='bg-card-gradient overflow-auto backdrop-blur-2xl border-line border-[0.5px] rounded-2xl max-h-[90vh] flex flex-col sm:max-w-[100vw] sm:max-h-screen md:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl 2xl:top-1/6'
 				showCloseButton={false}
 			>
 				<GradientBorderFromTop />

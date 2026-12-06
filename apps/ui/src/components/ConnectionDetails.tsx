@@ -41,7 +41,7 @@ export default function ConnectionDetails() {
 				</Button>
 			</DialogTrigger>
 			<DialogContent
-				className='bg-card-gradient overflow-scroll backdrop-blur-2xl border-line border-[0.5px] rounded-2xl max-h-[90vh] flex flex-col sm:max-w-[100vw] sm:max-h-screen md:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl 2xl:top-1/6'
+				className='bg-card-gradient overflow-auto backdrop-blur-2xl border-line border-[0.5px] rounded-2xl max-h-[90vh] flex flex-col sm:max-w-[100vw] sm:max-h-screen md:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl 2xl:top-1/6'
 				showCloseButton={false}
 			>
 				<GradientBorderFromTop />
@@ -105,8 +105,8 @@ export default function ConnectionDetails() {
                         <QR value={uri} />
                     </div>
 
-                    <div className='col-span-2 grid grid-rows-4'>
-                        <p className='text-body-subtle text-sm'>
+                    <div className='col-span-2 flex flex-col gap-1'>
+                        <p className='text-body text-sm'>
     						Set the username to your on-chain address. If you leave it blank or just provide a workername, the pool
     						address from Settings will be used instead.
     					</p>
@@ -118,14 +118,14 @@ export default function ConnectionDetails() {
                             <CopyRow className='col-span-3' label={tab === 'sv1' ? 'Pass' : 'Authority'} value={tab === 'sv1' ? conn?.password : conn?.authorityPubkey} />
                             <CopyRow className='col-span-full' label='URL' value={uri} />
                         </div>
-                        <p className='text-body-subtle text-sm'>
+                        <p>
                             <Alert className='mt-auto shrink-0 border-none'>
         						<TriangleAlert className='h-4 w-4' />
         						<AlertDescription>
           						Please don't expose pogolo on the public internet; instead, use Tailscale or ZeroTier for remote access.
         						</AlertDescription>
         					</Alert>
-                        {tab === 'sv2' &&
+                            {tab === 'sv2' &&
                                 <Alert className='bg-blue-900/30 text-blue-400 border-none col-span-full'>
               						<Info className='h-4 w-4' />
               						<AlertDescription className='text-body'>
@@ -134,12 +134,6 @@ export default function ConnectionDetails() {
                					</Alert>
                             }
                         </p>
-                        <Alert className='border-none col-span-full'>
-    						<TriangleAlert className='h-4 w-4' />
-    						<AlertDescription>
-      						Please don't expose pogolo on the public internet; instead, use Tailscale or ZeroTier for remote access.
-    						</AlertDescription>
-    					</Alert>
                     </div>
 				</div>
 			</DialogContent>
