@@ -30,7 +30,7 @@ export default function ConnectionDetails() {
     const conn = data?.stratum
 	const uri = conn?.uri
 		? `${tab === 'sv2' ? 'stratum2+tcp://' : 'stratum+tcp://'}${conn.uri}` +
-			(tab === 'sv2' && conn.authorityPubkey ? `/${conn.authorityPubkey}` : '')
+			(tab === 'sv2' && conn.authorityKeyPinned && conn.authorityPubkey ? `/${conn.authorityPubkey}` : '')
 		: undefined
 
 	return (
@@ -137,14 +137,24 @@ export default function ConnectionDetails() {
           						Please don't expose pogolo on the public internet; instead, use Tailscale or ZeroTier for remote access.
         						</AlertDescription>
         					</Alert>
-                            {tab === 'sv2' &&
-                                <Alert className='bg-blue-900/30 text-blue-400 border-none col-span-full'>
-              						<Info className='h-4 w-4' />
-              						<AlertDescription className='text-body'>
-                                        SV2 certificate validation is optional for local networks.
-              						</AlertDescription>
-               					</Alert>
-                            }
+                            {tab === 'sv2' && (
+                                <>
+                                    <Alert className='bg-blue-900/30 text-blue-400 border-none col-span-full'>
+                                        <Info className='h-4 w-4' />
+                                        <AlertDescription className='text-body'>
+                                            SV2 certificate validation is optional for local networks.
+                                        </AlertDescription>
+                                    </Alert>
+                                    {conn && !conn.authorityKeyPinned && (
+                                        <Alert className='bg-blue-900/30 text-blue-400 border-none col-span-full'>
+                                            <Info className='h-4 w-4' />
+                                            <AlertDescription className='text-body'>
+                                                The authority public key will change between restarts unless you generate one in Settings -&gt; Advanced.
+                                            </AlertDescription>
+                                        </Alert>
+                                    )}
+                                </>
+                            )}
                         </div>
                     </div>
 				</div>

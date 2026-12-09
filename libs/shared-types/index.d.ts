@@ -105,5 +105,7 @@ export type ConnectionDetails = {
 		// any client may connect.
         password: string
 		authorityPubkey: string
+		// True when authority_keypair is configured rather than generated per restart.
+		authorityKeyPinned: boolean
 	}
 }

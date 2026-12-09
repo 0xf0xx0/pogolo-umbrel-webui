@@ -14,6 +14,8 @@ export async function getConnectionDetails(): Promise<ConnectionDetails> {
     const settings = await getSettings().catch(() => undefined)
 	const pogoloInfo = await getInfo().catch(() => undefined)
 	const password = typeof settings?.['password'] === 'string' ? (settings['password'] as string) : ''
+	const authorityKeypair = settings?.['authority_keypair']
+	const authorityKeyPinned = typeof authorityKeypair === 'string' && authorityKeypair.trim().length > 0
 
 	return {
 		stratum: {
@@ -21,7 +23,8 @@ export async function getConnectionDetails(): Promise<ConnectionDetails> {
 			port,
 			uri: `${host}:${port}`,
             password,
-			authorityPubkey: pogoloInfo?.authorityPubkey ?? ''
+			authorityPubkey: pogoloInfo?.authorityPubkey ?? '',
+			authorityKeyPinned,
 		},
 	}
 }
