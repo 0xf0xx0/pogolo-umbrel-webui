@@ -25,7 +25,7 @@ export default function About() {
 	const chainClass = chainColor(info?.activeChain)
 	const apiLicenseHost = connDetails?.stratum.host
 	const apiLicense = apiLicenseHost
-		? `${window.location.protocol}//${apiLicenseHost}:5662/license.txt`
+		? `http://${apiLicenseHost}:5662/license.txt`
 		: undefined
 	return (
 		<Dialog>
