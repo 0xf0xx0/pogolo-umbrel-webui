@@ -22,7 +22,15 @@ function Stat({
 			<h3 className='flex items-center gap-1 text-base font-light text-body-subtle'>
 				{label}
 				<InfoDialog
-					trigger={<InfoIcon className='w-3 h-3 text-body-faint hover:text-body-muted transition-colors' />}
+					trigger={
+						<button
+							type='button'
+							aria-label={`About ${label.toLowerCase()}`}
+							className='inline-flex items-center justify-center'
+						>
+							<InfoIcon className='w-3 h-3 text-body-faint hover:text-body-muted transition-colors' />
+						</button>
+					}
 					title={label}
 					description={description || ''}
 				/>

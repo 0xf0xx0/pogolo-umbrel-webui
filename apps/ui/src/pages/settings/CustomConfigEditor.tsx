@@ -22,13 +22,17 @@ export default function CustomConfigEditor() {
 
 	return (
 		<div className='border border-line-strong rounded-lg p-4 w-full'>
-			<label className='text-sm font-normal text-body'>Edit pogolo.toml directly</label>
-			<p className='text-sm font-normal text-body-muted'>
+			<label htmlFor='raw-config-editor' className='text-sm font-normal text-body'>
+				Edit pogolo.toml directly
+			</label>
+			<p id='raw-config-description' className='text-sm font-normal text-body-muted'>
 				This is pogolo's raw config file. Editing it here replaces the whole file, so anything you remove is gone.
 				Invalid TOML is rejected.
 			</p>
 
 			<Textarea
+				id='raw-config-editor'
+				aria-describedby='raw-config-description'
 				className='mt-2 h-40 w-full whitespace-pre-wrap text-sm! text-body border border-line-strong rounded-lg p-2 resize-none font-mono
 					[&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar]:bg-transparent
 					[&::-webkit-scrollbar-thumb]:bg-[hsla(0,0%,100%,0.15)] [&::-webkit-scrollbar-thumb]:rounded-full

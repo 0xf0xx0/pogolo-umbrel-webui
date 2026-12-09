@@ -24,6 +24,21 @@ const POGOLO_TABLE = 'pogolo'
 // In-memory cache of the current settings, refreshed on every successful write
 let cachedSettings: SettingsSchema | undefined
 
+type ConfigMtimes = {
+	pogolo: number | null
+	webui: number | null
+}
+
+let cachedConfigMtimes: ConfigMtimes | undefined
+
+async function readConfigMtimes(): Promise<ConfigMtimes> {
+	const [pogolo, webui] = await Promise.all([
+		fse.stat(POGOLO_CONFIG_TOML).then((stat) => stat.mtimeMs).catch(() => null),
+		fse.stat(WEBUI_SETTINGS_JSON).then((stat) => stat.mtimeMs).catch(() => null),
+	])
+	return {pogolo, webui}
+}
+
 // The [pogolo] table from a parsed config, or an empty object if absent.
 function pogoloTable(config: Record<string, unknown>): Record<string, unknown> {
 	const table = config[POGOLO_TABLE]
@@ -54,8 +69,19 @@ async function readWebuiSettings(): Promise<Record<string, unknown>> {
 // Build the settings object the UI works with, from pogolo's TOML plus our own
 // settings, falling back to defaults for anything missing.
 export async function getSettings(): Promise<SettingsSchema> {
-	if (cachedSettings) return cachedSettings
+	if (cachedSettings && cachedConfigMtimes) {
+		const currentMtimes = await readConfigMtimes()
+		if (
+			currentMtimes.pogolo === cachedConfigMtimes.pogolo &&
+			currentMtimes.webui === cachedConfigMtimes.webui
+		) {
+			return cachedSettings
+		}
+	}
 
+	// Snapshot mtimes before reading so a concurrent edit cannot leave stale
+	// settings cached under the edited file's newer mtime.
+	const mtimes = await readConfigMtimes()
 	const [toml, webui] = await Promise.all([readTomlConfig(), readWebuiSettings()])
 
 	const settings: Record<string, unknown> = {...defaultValues()}
@@ -72,6 +98,7 @@ export async function getSettings(): Promise<SettingsSchema> {
 	}
 
 	cachedSettings = settingsSchema.parse(settings) as SettingsSchema
+	cachedConfigMtimes = mtimes
 	return cachedSettings
 }
 
@@ -135,6 +162,9 @@ export async function updateSettings(patch: Partial<SettingsSchema>): Promise<Se
 	await writePogoloConfig(changed)
 	await writeWebuiSettings(changed)
 
+	// Revalidate on the next read so an external edit racing this write cannot
+	// be hidden by a timestamp captured after our own write.
+	cachedConfigMtimes = undefined
 	cachedSettings = validated
 	return validated
 }
@@ -147,6 +177,7 @@ export async function restoreDefaults(): Promise<SettingsSchema> {
 	await writePogoloConfig(defaults as Record<string, unknown>)
 	await writeWebuiSettings(defaults as Record<string, unknown>)
 
+	cachedConfigMtimes = undefined
 	cachedSettings = defaults
 	return defaults
 }
@@ -183,6 +214,7 @@ export async function updateRawConfig(rawText: string): Promise<string> {
 
 	// The file changed underneath us, so drop the cache
 	cachedSettings = undefined
+	cachedConfigMtimes = undefined
 
 	return normalized
 }

@@ -135,6 +135,7 @@ export function CopyRow({
 							size='sm'
 							onClick={handleCopy}
 							disabled={blank} // disabled when no data
+							aria-label={`Copy ${label}`}
 							className='h-4 w-4 shrink-0 p-0 hover:bg-transparent'
 						>
 							<Copy className='scale-75 text-body-muted' />

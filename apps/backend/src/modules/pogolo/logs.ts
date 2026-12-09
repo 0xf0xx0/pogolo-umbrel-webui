@@ -124,13 +124,15 @@ async function truncateLog(handle: fsp.FileHandle, size: number): Promise<number
 	}
 
 	const retained = Buffer.from(text)
-	await handle.truncate(0)
+	// Compact in place: keep the newest lines at the start, then remove the
+	// obsolete remainder.
 	let written = 0
 	while (written < retained.length) {
 		const {bytesWritten} = await handle.write(retained, written, retained.length - written, written)
 		if (bytesWritten === 0) throw new Error('Failed to write retained log tail')
 		written += bytesWritten
 	}
+	await handle.truncate(written)
 
 	console.info(`Truncated pogolo log from ${size} to ${written} bytes`)
 	return written

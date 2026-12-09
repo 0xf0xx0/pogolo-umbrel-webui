@@ -28,38 +28,49 @@ export default function ConnectionDetails() {
 
 	const [tab, setTab] = useState<'sv1' | 'sv2'>('sv1')
     const conn = data?.stratum
-    const uri = `${tab === 'sv2' ? "stratum2+tcp://" : "stratum+tcp://"}${conn?.uri}` +
-        `${tab === 'sv2' && conn?.authorityPubkey ? `/${conn?.authorityPubkey}` : ''}`
+	const uri = conn?.uri
+		? `${tab === 'sv2' ? 'stratum2+tcp://' : 'stratum+tcp://'}${conn.uri}` +
+			(tab === 'sv2' && conn.authorityPubkey ? `/${conn.authorityPubkey}` : '')
+		: undefined
 
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
-				<Button className='not-last-of-type:cursor-pointer rounded-full bg-button-gradient backdrop-blur-xl'>
+				<Button
+					aria-label='Connect a gopher'
+					className='not-last-of-type:cursor-pointer rounded-full bg-button-gradient backdrop-blur-xl'
+				>
 					<GradientBorderFromTop />
 					<Pickaxe className='w-5 h-5' />
 					<span className='text-sm text-body font-medium hidden md:flex'>Connect</span>
 				</Button>
 			</DialogTrigger>
 			<DialogContent
-				className='bg-card-gradient overflow-auto backdrop-blur-2xl border-line border-[0.5px] rounded-2xl max-h-[90vh] flex flex-col sm:max-w-[100vw] sm:max-h-screen md:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl 2xl:top-1/6'
+				className='bg-card-gradient overflow-auto backdrop-blur-2xl border-line border-[0.5px] rounded-2xl max-h-[90vh] flex flex-col sm:max-w-[100vw] sm:max-h-screen md:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl'
 				showCloseButton={false}
 			>
 				<GradientBorderFromTop />
 				<DialogClose asChild>
-					<button className='absolute top-4 right-4 w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors'>
+					<button
+						type='button'
+						aria-label='Close connection details'
+						className='absolute top-4 right-4 w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors'
+					>
 						<XIcon className='w-3 h-3 text-body-muted' />
 					</button>
 				</DialogClose>
 				<DialogHeader>
-					<DialogTitle className='font-bold text-body text-lg text-left'>
-						<div className='flex items-center gap-2'>
+					<DialogTitle asChild className='font-bold text-body text-lg text-left'>
+						<h2 className='flex items-center gap-2'>
 							<Pickaxe className='w-5 h-5 text-body' />
 							Connect a gopher
-						</div>
+						</h2>
 					</DialogTitle>
 					<DialogDescription className='text-body-muted text-left text-sm'>
-						Point your miner at this address to start mining to your pool. Most miners take the URL as-is; others
-						want the host and port in separate fields.
+						<p>
+							Point your miner at this address to start mining to your pool. Most miners take the URL as-is; others
+							want the host and port in separate fields.
+						</p>
 					</DialogDescription>
 				</DialogHeader>
 
@@ -118,7 +129,7 @@ export default function ConnectionDetails() {
                             <CopyRow className='col-span-3' label={tab === 'sv1' ? 'Pass' : 'Authority'} value={tab === 'sv1' ? conn?.password : conn?.authorityPubkey} />
                             <CopyRow className='col-span-full' label='URL' value={uri} />
                         </div>
-                        <p>
+                        <div>
                             <Alert className='mt-auto shrink-0 border-none'>
         						<TriangleAlert className='h-4 w-4' />
         						<AlertDescription>
@@ -133,7 +144,7 @@ export default function ConnectionDetails() {
               						</AlertDescription>
                					</Alert>
                             }
-                        </p>
+                        </div>
                     </div>
 				</div>
 			</DialogContent>

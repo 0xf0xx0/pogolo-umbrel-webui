@@ -122,6 +122,17 @@ function SettingsTabContent({tab, form}: {tab: Tab; form: ReturnType<typeof useF
 function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof useForm>}) {
 	const option = (settingsMetadata as Record<string, Option>)[name] as Option
 	const disabled = useInputsDisabled()
+	const fieldId = `setting-${name}`
+	const descriptionId = `${fieldId}-description`
+	const subDescriptionId = `${fieldId}-sub-description`
+	const errorId = `${fieldId}-error`
+	const describedBy = [
+		descriptionId,
+		option.subDescription ? subDescriptionId : null,
+		form.formState.errors[name] ? errorId : null,
+	]
+		.filter(Boolean)
+		.join(' ')
 
 	// Number fields (e.g., job_interval)
 	if (option.kind === 'number') {
@@ -130,16 +141,18 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 				<div className='flex flex-row justify-between items-center'>
 					<div>
 						{form.formState.errors[name] && (
-							<p className='absolute top-10 right-1 text-xs text-bad'>
+							<p id={errorId} role='alert' className='absolute top-10 right-1 text-xs text-bad'>
 								{form.formState.errors[name]?.message as string}
 							</p>
 						)}
-						<label className='text-sm font-normal text-body'>{option.label}</label>
+						<label htmlFor={fieldId} className='text-sm font-normal text-body'>
+							{option.label}
+						</label>
 						<TomlKeyBadge option={option} />
 					</div>
 					<InputField
 						className='w-32'
-						id={option.tomlKey ?? name}
+						id={fieldId}
 						type='number'
 						step={option.step ?? 1}
 						min={option.min as number | undefined}
@@ -147,10 +160,18 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 						{...form.register(name, {valueAsNumber: true})}
 						unit={option.unit}
 						disabled={disabled}
+						aria-invalid={!!form.formState.errors[name]}
+						aria-describedby={describedBy}
 					/>
 				</div>
-				<p className='text-sm font-normal text-body-muted'>{option.description}</p>
-				{option.subDescription && <p className='text-xs font-normal text-body-muted mt-1'>{option.subDescription}</p>}
+				<p id={descriptionId} className='text-sm font-normal text-body-muted'>
+					{option.description}
+				</p>
+				{option.subDescription && (
+					<p id={subDescriptionId} className='text-xs font-normal text-body-muted mt-1'>
+						{option.subDescription}
+					</p>
+				)}
 				<p className='text-xs italic text-body-subtle  mt-2'>
 					default: {option.default} {option.unit}
 				</p>
@@ -165,22 +186,26 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 				<div className='flex flex-col gap-2'>
 					<div>
 						{form.formState.errors[name] && (
-							<p className='absolute top-10 right-1 text-xs text-bad'>
+							<p id={errorId} role='alert' className='absolute top-10 right-1 text-xs text-bad'>
 								{form.formState.errors[name]?.message as string}
 							</p>
 						)}
-						<label className='text-sm font-normal text-body'>{option.label}</label>
+						<label htmlFor={fieldId} className='text-sm font-normal text-body'>
+							{option.label}
+						</label>
 						<TomlKeyBadge option={option} />
 					</div>
 					<div className='flex flex-row items-start gap-2'>
 						<InputField
 							className='w-full max-w-xs'
-							id={option.tomlKey ?? name}
+							id={fieldId}
 							type={option.secret ? 'password' : 'text'}
 							placeholder={option.placeholder}
 							maxLength={option.maxLength}
 							{...form.register(name)}
 							disabled={disabled}
+							aria-invalid={!!form.formState.errors[name]}
+							aria-describedby={describedBy}
 						/>
 						{option.keygen && (
 							<KeygenButton
@@ -193,8 +218,14 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 						)}
 					</div>
 				</div>
-				<p className='text-sm font-normal text-body-muted'>{option.description}</p>
-				{option.subDescription && <p className='text-xs font-normal text-body-muted mt-1'>{option.subDescription}</p>}
+				<p id={descriptionId} className='text-sm font-normal text-body-muted'>
+					{option.description}
+				</p>
+				{option.subDescription && (
+					<p id={subDescriptionId} className='text-xs font-normal text-body-muted mt-1'>
+						{option.subDescription}
+					</p>
+				)}
 				{option.default !== '' && (
 					<p className='text-xs italic text-body-subtle mt-2'>default: {option.default}</p>
 				)}
@@ -218,7 +249,9 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 					<div className='relative flex flex-col gap-1'>
 						<div className='flex flex-row justify-between sm:items-center'>
 							<div>
-								<label className='text-sm font-normal text-body'>{option.label}</label>
+								<label id={`${fieldId}-label`} className='text-sm font-normal text-body'>
+									{option.label}
+								</label>
 								<TomlKeyBadge option={option} />
 							</div>
 							<div className='max-sm:mt-2'>
@@ -229,18 +262,33 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 									onToggle={field.onChange}
 									disabled={disabled || disabledByOtherSetting}
 									disabledMessage={option.disabledMessage}
+									aria-labelledby={`${fieldId}-label`}
+									aria-invalid={!!fieldState.error}
+									aria-describedby={[
+										descriptionId,
+										option.subDescription ? subDescriptionId : null,
+										fieldState.error ? errorId : null,
+									]
+										.filter(Boolean)
+										.join(' ')}
 								/>
 							</div>
 						</div>
-						<p className='text-sm font-normal text-body-muted'>{option.description}</p>
+						<p id={descriptionId} className='text-sm font-normal text-body-muted'>
+							{option.description}
+						</p>
 						{option.subDescription && (
-							<p className='text-xs font-normal text-body-muted mt-1'>{option.subDescription}</p>
+							<p id={subDescriptionId} className='text-xs font-normal text-body-muted mt-1'>
+								{option.subDescription}
+							</p>
 						)}
 						<p className='text-xs italic text-body-subtle mt-2'>
 							default: {option.default ? 'enabled' : 'disabled'}
 						</p>
 						{fieldState.error && (
-							<p className='absolute -bottom-4 left-0 text-xs text-bad'>{fieldState.error.message}</p>
+							<p id={errorId} role='alert' className='absolute -bottom-4 left-0 text-xs text-bad'>
+								{fieldState.error.message}
+							</p>
 						)}
 					</div>
 				)}
@@ -259,9 +307,13 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 						<div className='flex flex-row justify-between items-center'>
 							<div>
 								{fieldState.error && (
-									<p className='absolute top-10 right-1 text-xs text-bad'>{fieldState.error.message}</p>
+									<p id={errorId} role='alert' className='absolute top-10 right-1 text-xs text-bad'>
+										{fieldState.error.message}
+									</p>
 								)}
-								<label className='text-sm font-normal text-body'>{option.label}</label>
+								<label htmlFor={fieldId} className='text-sm font-normal text-body'>
+									{option.label}
+								</label>
 								<TomlKeyBadge option={option} />
 							</div>
 							<Select
@@ -271,6 +323,15 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 								disabled={disabled}
 							>
 								<SelectTrigger
+									id={fieldId}
+									aria-invalid={!!fieldState.error}
+									aria-describedby={[
+										descriptionId,
+										option.subDescription ? subDescriptionId : null,
+										fieldState.error ? errorId : null,
+									]
+										.filter(Boolean)
+										.join(' ')}
 									className={`rounded bg-surface-input shadow-[inset_0_-1px_1px_0_rgba(255,255,255,0.2),inset_0_1px_1px_0_rgba(0,0,0,0.36)] p-3 text-body focus:ring-0 ring-offset-0 border-none max-sm:text-xs`}
 								>
 									<SelectValue placeholder='Select…' />
@@ -285,9 +346,13 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 								</SelectContent>
 							</Select>
 						</div>
-						<p className='text-sm font-normal text-body-muted'>{option.description}</p>
+						<p id={descriptionId} className='text-sm font-normal text-body-muted'>
+							{option.description}
+						</p>
 						{option.subDescription && (
-							<p className='text-xs font-normal text-body-muted mt-1'>{option.subDescription}</p>
+							<p id={subDescriptionId} className='text-xs font-normal text-body-muted mt-1'>
+								{option.subDescription}
+							</p>
 						)}
 						<p className='text-xs italic text-body-subtle mt-2'>default: {option.default}</p>
 					</div>
@@ -396,8 +461,12 @@ export default function SettingsCard() {
 							<div className='flex items-center justify-between'>
 								<CardTitle className='font-bold text-body text-xl pt-2'>Settings</CardTitle>
 								<div className='relative max-w-xs mt-2'>
-									<Search className='absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-body' />
+									<Search
+										aria-hidden='true'
+										className='absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-body'
+									/>
 									<Input
+										aria-label='Search settings'
 										value={query}
 										onChange={(e) => setQuery(e.target.value)}
 										placeholder='Search'

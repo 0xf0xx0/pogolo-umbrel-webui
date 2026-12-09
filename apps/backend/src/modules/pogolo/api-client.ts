@@ -45,16 +45,15 @@ async function fetchJson<T>(path: string): Promise<T> {
 }
 
 function compareGophers(a: GopherInfo | MiniGopherInfo, b: GopherInfo | MiniGopherInfo) {
-    let r = a.extranonce1.localeCompare(b.extranonce1)
-    //@ts-expect-error no shit sherlock thats why the FUCKING CHECK is here
-    if (a.nickname) {
-        //@ts-expect-error dumbass
-        r = a.nickname.localeCompare(b.nickname)
-    }
-    if (r == 0) {
-        return -1
-    }
-    return 1
+	const aNickname = 'nickname' in a ? a.nickname : ''
+	const bNickname = 'nickname' in b ? b.nickname : ''
+
+	if (aNickname && bNickname) {
+		return aNickname.localeCompare(bNickname) || a.extranonce1.localeCompare(b.extranonce1)
+	}
+	if (aNickname) return -1
+	if (bNickname) return 1
+	return a.extranonce1.localeCompare(b.extranonce1)
 }
 
 // Get a snapshot of pool stats, served from cache when recent.

@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react'
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {PointerEvent as ReactPointerEvent} from 'react'
 import {useQuery} from '@tanstack/react-query'
 
@@ -33,9 +33,12 @@ const SERIES_DASHES = ['0', '0', '5 3', '2 3', '8 3', '5 3 2 3', '3 2', '1 3']
 
 const VIEW_WIDTH = 720
 const VIEW_HEIGHT = 180
-const PLOT_TOP = 12
-const PLOT_BOTTOM = VIEW_HEIGHT - 12
+const DEFAULT_PLOT_LEFT = 64
+const LABEL_WIDTH_PX = 88
+const PLOT_TOP = 3
+const PLOT_BOTTOM = VIEW_HEIGHT - 3
 const TICK_COUNT = 5
+const OUTAGE_GAP_MULTIPLIER = 1.5
 
 type Series = {
 	id: string
@@ -82,22 +85,42 @@ function buildTicks(domain: LogDomain) {
 	})
 }
 
-function buildPath(values: (number | null)[], domain: LogDomain, count: number): string {
-	if (count < 2) return ''
+function xForTimestamp(timestamp: number, startTimestamp: number, endTimestamp: number, plotLeft: number): number {
+	const position = endTimestamp === startTimestamp ? 0 : (timestamp - startTimestamp) / (endTimestamp - startTimestamp)
+	return plotLeft + position * (VIEW_WIDTH - plotLeft)
+}
 
-	const x = (index: number) => (index / (count - 1)) * VIEW_WIDTH
+function buildPath(
+	values: (number | null)[],
+	domain: LogDomain,
+	timestamps: number[],
+	intervalMs: number,
+	plotLeft: number,
+): string {
+	if (timestamps.length < 2) return ''
 
+	const startTimestamp = timestamps[0]
+	const endTimestamp = timestamps[timestamps.length - 1]
 	let path = ''
 	let penDown = false
 
 	for (const [index, value] of values.entries()) {
-		if (value === null || value <= 0) {
+		const timestamp = timestamps[index]
+		const previousTimestamp = index > 0 ? timestamps[index - 1] : undefined
+		if (
+			timestamp === undefined ||
+			(previousTimestamp !== undefined && timestamp - previousTimestamp > intervalMs * OUTAGE_GAP_MULTIPLIER)
+		) {
+			penDown = false
+		}
+
+		if (timestamp === undefined || value === null || value <= 0) {
 			// Break the line where the series has no data. Zero cannot be shown on a
 			// logarithmic scale, so it is a gap too.
 			penDown = false
 			continue
 		}
-		path += `${penDown ? 'L' : 'M'}${x(index).toFixed(1)} ${yFor(value, domain).toFixed(1)} `
+		path += `${penDown ? 'L' : 'M'}${xForTimestamp(timestamp, startTimestamp, endTimestamp, plotLeft).toFixed(1)} ${yFor(value, domain).toFixed(1)} `
 		penDown = true
 	}
 
@@ -111,7 +134,7 @@ export default function HashrateChart() {
 		refetchInterval: 10_000,
 	})
 
-	const {series, domain, count} = useMemo(() => {
+	const {series, domain, count, timestamps} = useMemo(() => {
 		// Names are part of the series id, so they remain available after a disconnect.
 		const labelFor = (id: string) => {
 			if (id === POOL_SERIES) return 'Total'
@@ -121,7 +144,7 @@ export default function HashrateChart() {
 		}
 
 		const samples = history?.samples ?? []
-		if (samples.length === 0) return {series: [] as Series[], domain: null, count: 0}
+		if (samples.length === 0) return {series: [] as Series[], domain: null, count: 0, timestamps: [] as number[]}
 
 		// Every series that appears anywhere in the window, pool first
 		const ids = new Set<string>()
@@ -161,12 +184,30 @@ export default function HashrateChart() {
 					}
 				: null
 
-		return {series: built, domain, count: samples.length}
+		return {series: built, domain, count: samples.length, timestamps: samples.map((sample) => sample.timestamp)}
 	}, [history])
 
 	const [activeSample, setActiveSample] = useState<ActiveSample | null>(null)
+	const [plotLeft, setPlotLeft] = useState(DEFAULT_PLOT_LEFT)
 	const chartRef = useRef<HTMLDivElement>(null)
 	const ticks = domain ? buildTicks(domain) : []
+
+	useLayoutEffect(() => {
+		const chart = chartRef.current
+		if (!chart) return
+
+		const updatePlotLeft = () => {
+			if (chart.clientWidth === 0) return
+			// SVG units scale with the viewport, but HTML labels do not. Convert a
+			// readable pixel width into the equivalent responsive SVG offset.
+			setPlotLeft(Math.min(VIEW_WIDTH * 0.5, (LABEL_WIDTH_PX / chart.clientWidth) * VIEW_WIDTH))
+		}
+
+		updatePlotLeft()
+		const observer = new ResizeObserver(updatePlotLeft)
+		observer.observe(chart)
+		return () => observer.disconnect()
+	}, [])
 
 	useEffect(() => {
 		const dismissOnOutsidePointer = (event: PointerEvent) => {
@@ -182,14 +223,29 @@ export default function HashrateChart() {
 		const bounds = event.currentTarget.getBoundingClientRect()
 		if (bounds.width === 0 || bounds.height === 0) return
 
-		const position = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width))
-		const sampleIndex = Math.round(position * (count - 1))
-		const timestamp = history?.samples[sampleIndex]?.timestamp
+		const startTimestamp = timestamps[0]
+		const endTimestamp = timestamps[count - 1]
+		if (startTimestamp === undefined || endTimestamp === undefined) return
+
+		const viewX = Math.min(VIEW_WIDTH, Math.max(plotLeft, ((event.clientX - bounds.left) / bounds.width) * VIEW_WIDTH))
+		const targetTimestamp =
+			startTimestamp + ((viewX - plotLeft) / (VIEW_WIDTH - plotLeft)) * (endTimestamp - startTimestamp)
+		let sampleIndex = 0
+		let nearestDistance = Infinity
+		for (const [index, timestamp] of timestamps.entries()) {
+			const distance = Math.abs(timestamp - targetTimestamp)
+			if (distance < nearestDistance) {
+				sampleIndex = index
+				nearestDistance = distance
+			}
+		}
+
+		const timestamp = timestamps[sampleIndex]
 		if (timestamp === undefined) return
 
 		setActiveSample({
 			timestamp,
-			x: (sampleIndex / (count - 1)) * 100,
+			x: (xForTimestamp(timestamp, startTimestamp, endTimestamp, plotLeft) / VIEW_WIDTH) * 100,
 			y: Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)) * VIEW_HEIGHT,
 			points: series.map((s) => ({
 				seriesId: s.id,
@@ -238,7 +294,7 @@ export default function HashrateChart() {
 								{ticks.map((tick, index) => (
 									<line
 										key={tick.y}
-										x1='0'
+										x1={plotLeft}
 										x2={VIEW_WIDTH}
 										y1={tick.y}
 										y2={tick.y}
@@ -253,7 +309,7 @@ export default function HashrateChart() {
 								{series.map((s) => (
 									<path
 										key={s.id}
-										d={buildPath(s.values, domain, count)}
+										d={buildPath(s.values, domain, timestamps, history?.intervalMs ?? 0, plotLeft)}
 										fill='none'
 										stroke={s.color}
 										strokeDasharray={s.dash}
@@ -269,8 +325,11 @@ export default function HashrateChart() {
 							{ticks.map((tick, index) => (
 								<span
 									key={tick.y}
-									className={`absolute left-1 -translate-y-1/2 px-1 text-[10px] leading-4 text-good pointer-events-none ${index % 2 === 0 ? 'block' : 'hidden md:block'}`}
-									style={{top: `${(tick.y / VIEW_HEIGHT) * 100}%`}}
+									className={`absolute left-0 -translate-y-1/2 truncate px-2 text-[10px] leading-4 text-good pointer-events-none ${index % 2 === 0 ? 'block' : 'hidden md:block'}`}
+									style={{
+										top: `${(tick.y / VIEW_HEIGHT) * 100}%`,
+										width: `${(plotLeft / VIEW_WIDTH) * 100}%`,
+									}}
 								>
 									{tick.label}
 								</span>
