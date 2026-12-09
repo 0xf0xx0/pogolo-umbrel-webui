@@ -14,23 +14,27 @@ export default function LogStream() {
 
 	// Whether the pane is empty / still connecting, for the placeholder only.
 	// This is the one piece of state React needs to track.
-	const [status, setStatus] = useState<'connecting' | 'empty' | 'streaming'>('connecting')
+	const [status, setStatus] = useState<'connecting' | 'empty' | 'unavailable' | 'streaming'>('connecting')
 
 	// Pinning is read from the DOM at append time rather than held in state, so
 	// scrolling never triggers a render.
 	const pinnedRef = useRef(true)
 
 	useEffect(() => {
+		const createRow = (html: string) => {
+			const row = document.createElement('div')
+			row.className = 'whitespace-pre-wrap break-all'
+			// The backend escapes all log text before adding its own markup
+			row.innerHTML = html
+			return row
+		}
+
 		const append = (html: string) => {
 			const list = listRef.current
 			const viewport = viewportRef.current
 			if (!list || !viewport) return
 
-			const row = document.createElement('div')
-			row.className = 'whitespace-pre-wrap break-all'
-			// The backend escapes all log text before adding its own markup
-			row.innerHTML = html
-			list.appendChild(row)
+			list.appendChild(createRow(html))
 
 			// Bound the DOM the same way the buffer is bounded
 			while (list.childElementCount > MAX_LINES) {
@@ -44,9 +48,12 @@ export default function LogStream() {
 			// Replay of buffered history on (re)connect
 			onBacklog: (lines) => {
 				const list = listRef.current
-				if (!list) return
-				list.replaceChildren()
-				for (const line of lines) append(line.html)
+				const viewport = viewportRef.current
+				if (!list || !viewport) return
+				const fragment = document.createDocumentFragment()
+				for (const line of lines) fragment.appendChild(createRow(line.html))
+				list.replaceChildren(fragment)
+				if (pinnedRef.current) viewport.scrollTop = viewport.scrollHeight
 				setStatus(lines.length > 0 ? 'streaming' : 'empty')
 			},
 			onLine: (line) => {
@@ -54,6 +61,7 @@ export default function LogStream() {
 				setStatus('streaming')
 			},
 			onOpen: () => setStatus((current) => (current === 'connecting' ? 'empty' : current)),
+			onEmpty: () => setStatus('unavailable'),
 			onClose: () => setStatus((current) => (current === 'streaming' ? current : 'connecting')),
 		})
 	}, [])
@@ -79,7 +87,11 @@ export default function LogStream() {
 		>
 			{status !== 'streaming' && (
 				<p className='text-body-subtle'>
-					{status === 'connecting' ? 'Connecting to log stream…' : 'Waiting for output…'}
+					{status === 'connecting'
+						? 'Connecting to log stream…'
+						: status === 'unavailable'
+							? 'Log file is empty or missing. Logging may be disabled.'
+							: 'Waiting for output…'}
 				</p>
 			)}
 			<div ref={listRef} />

@@ -15,7 +15,7 @@ import {ansiToHtml} from '../../lib/ansi-to-html.js'
 import {POGOLO_LOG} from '../../lib/paths.js'
 
 import type WebSocket from 'ws'
-import type {LogLine} from '#types'
+import type {LogLine, LogStreamStatus} from '#types'
 
 // Lines retained for replay to newly-connected clients.
 const HISTORY_LIMIT = 500
@@ -39,6 +39,10 @@ const LOG_DIRECTORY = path.dirname(LOG_FILE)
 
 const history: LogLine[] = []
 const clients = new Set<WebSocket>()
+const EMPTY_STATUS: LogStreamStatus = {type: 'status', status: 'empty'}
+const EMPTY_STATUS_JSON = JSON.stringify(EMPTY_STATUS)
+
+let logFileEmpty: boolean | undefined
 
 let seq = new Uint32Array(1)
 let started = false
@@ -58,6 +62,16 @@ let readAgain = false
 
 let watcher: ChildProcess | undefined
 let watchRetry: NodeJS.Timeout | undefined
+
+function setLogFileEmpty(empty: boolean) {
+	if (logFileEmpty === empty) return
+	logFileEmpty = empty
+	if (!empty) return
+
+	for (const ws of clients) {
+		if (ws.readyState === ws.OPEN) ws.send(EMPTY_STATUS_JSON)
+	}
+}
 
 function push(line: string) {
 	// Drop stray control characters (keeping the ESC that starts a colour
@@ -147,6 +161,7 @@ async function readOnce() {
 		const canTrim = pathStats.size >= MAX_LOG_BYTES
 		handle = await fsp.open(LOG_FILE, canTrim ? 'r+' : 'r')
 		const stats = await handle.stat()
+		setLogFileEmpty(stats.size === 0)
 
 		const isNewFile = inode !== undefined && stats.ino !== inode
 		// Truncated in place (e.g. `> pogolo.log`) or rotated to a fresh file
@@ -179,7 +194,9 @@ async function readOnce() {
 		}
 	} catch (error) {
 		// The file may not exist until pogolo first writes to it; just wait.
-		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+			setLogFileEmpty(true)
+		} else {
 			console.error('Failed to read pogolo log:', error)
 		}
 	} finally {
@@ -298,6 +315,7 @@ export function wsLogStream(socket: WebSocket) {
 	for (const entry of history) {
 		if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(entry))
 	}
+	if (logFileEmpty && socket.readyState === socket.OPEN) socket.send(EMPTY_STATUS_JSON)
 
 	socket.on('close', () => clients.delete(socket))
 	socket.on('error', () => clients.delete(socket))

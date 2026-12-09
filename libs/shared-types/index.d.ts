@@ -91,6 +91,11 @@ export type LogLine = {
 	html: string
 }
 
+export type LogStreamStatus = {
+	type: 'status'
+	status: 'empty'
+}
+
 export type ConnectionDetails = {
 	stratum: {
 		host: string

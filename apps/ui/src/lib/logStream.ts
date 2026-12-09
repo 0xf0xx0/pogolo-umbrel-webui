@@ -6,7 +6,7 @@
 
 import {api} from '@/lib/api'
 
-import type {LogLine} from '#types'
+import type {LogLine, LogStreamStatus} from '#types'
 
 // Lines retained for replay to a subscriber that mounts later.
 export const MAX_LINES = 500
@@ -16,6 +16,7 @@ type Handlers = {
 	onLine: (line: LogLine) => void
 	onOpen?: () => void
 	onClose?: () => void
+	onEmpty?: () => void
 }
 
 const buffer: LogLine[] = []
@@ -62,7 +63,12 @@ async function connect() {
 
 	socket.onmessage = (event) => {
 		try {
-			const line: LogLine = JSON.parse(event.data)
+			const message = JSON.parse(event.data) as LogLine | LogStreamStatus
+			if ('type' in message && message.type === 'status') {
+				for (const handler of subscribers) handler.onEmpty?.()
+				return
+			}
+			const line = message as LogLine
 			if (!record(line)) return
 			for (const handler of subscribers) handler.onLine(line)
 		} catch {
