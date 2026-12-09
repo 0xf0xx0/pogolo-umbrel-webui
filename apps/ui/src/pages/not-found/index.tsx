@@ -19,9 +19,9 @@ export default function NotFoundPage() {
 
 				<div className='space-y-3'>
 					<div>
-						<p className='text-3xl md:text-5xl font-bold leading-none tracking-tighter bg-text-gradient bg-clip-text text-transparent'>
+						<h2 className='text-3xl md:text-5xl font-bold leading-none tracking-tighter bg-text-gradient bg-clip-text text-transparent'>
 							404 — Fops Not Fed
-						</p>
+						</h2>
 						<p className='mt-2 text-sm md:text-lg text-body-muted'>Got lost running pogolo?</p>
 					</div>
 					<p className='text-sm md:text-base text-body-muted'>

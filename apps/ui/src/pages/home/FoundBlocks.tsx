@@ -43,6 +43,7 @@ export default function FoundBlocks() {
 								href={href}
 								target='_blank'
 								rel='noreferrer'
+								aria-label={`View block ${height} in the explorer (opens in a new tab)`}
 								title={`View block ${height} in the explorer`}
 								className='text-blue-400 hover:underline text-base font-medium w-fit'
 							>

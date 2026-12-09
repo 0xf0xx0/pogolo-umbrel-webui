@@ -28,7 +28,10 @@ function Stat({
 							aria-label={`About ${label.toLowerCase()}`}
 							className='inline-flex items-center justify-center'
 						>
-							<InfoIcon className='w-3 h-3 text-body-faint hover:text-body-muted transition-colors' />
+							<InfoIcon
+								aria-hidden='true'
+								className='w-3 h-3 text-body-faint hover:text-body-muted transition-colors'
+							/>
 						</button>
 					}
 					title={label}
@@ -53,7 +56,10 @@ export default function StatSummary() {
 	const uptimeStr = data && data.uptime > 0 ? formatUptimeSeconds(data.uptime) : '—'
 
 	return (
-		<InsightCard className='p-0 overflow-hidden h-60 md:h-30'>
+		<InsightCard role='region' aria-labelledby='pool-summary-heading' className='p-0 overflow-hidden h-60 md:h-30'>
+			<h2 id='pool-summary-heading' className='sr-only'>
+				Pool summary
+			</h2>
 			{/* 2×2 on mobile, 1×4 on md+  */}
 			<div
 				className='

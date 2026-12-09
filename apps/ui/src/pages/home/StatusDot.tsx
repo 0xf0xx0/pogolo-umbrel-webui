@@ -2,7 +2,7 @@ import {clsx} from 'clsx'
 
 export default function StatusDot({running}: {running: boolean}) {
 	return (
-		<span className='relative inline-flex items-center' role='status' aria-label={running ? 'running' : 'stopped'}>
+		<span aria-hidden='true' className='relative inline-flex items-center'>
 			{/* halo */}
 			<span
 				className={clsx(

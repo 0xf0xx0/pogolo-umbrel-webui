@@ -75,27 +75,33 @@ function SettingsTabTrigger({
 	return (
 		<TabsTrigger
 			value={value}
-			className='relative text-xs bg-transparent border-none data-[state=active]:text-body data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=inactive]:text-body-muted focus-visible:outline-none focus:outline-none focus:ring-0 rounded-none hover:text-body transition-none pb-3 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[0.2em] after:bg-transparent data-[state=active]:after:bg-pogolo-body/60 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-8 before:bg-linear-to-t before:from-pogolo-body/60 before:via-transparent before:opacity-0 before:content-[""] data-[state=active]:before:opacity-100'
+			className='relative text-xs bg-transparent border-none data-[state=active]:text-body data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=inactive]:text-body-muted rounded-none hover:text-body transition-none pb-3 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[0.2em] after:bg-transparent data-[state=active]:after:bg-pogolo-body/60 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-8 before:bg-linear-to-t before:from-pogolo-body/60 before:via-transparent before:opacity-0 before:content-[""] data-[state=active]:before:opacity-100'
 		>
 			{children}
 
 			{/* We show a pulsating red error dot to indicate that there is a validation error(s) in this tab */}
 			{hasError && (
-				<span aria-hidden className='relative inline-flex h-2 w-2' title="bad option">
-					{/* outer expanding ring that pings */}
-					<span className='absolute inline-flex h-full w-full rounded-full bg-bad opacity-75 animate-ping' />
-					{/* solid center dot */}
-					<span className='relative inline-flex h-2 w-2 rounded-full bg-bad' />
-				</span>
-            )}
+				<>
+					<span aria-hidden className='relative inline-flex h-2 w-2' title="bad option">
+						{/* outer expanding ring that pings */}
+						<span className='absolute inline-flex h-full w-full rounded-full bg-bad opacity-75 animate-ping' />
+						{/* solid center dot */}
+						<span className='relative inline-flex h-2 w-2 rounded-full bg-bad' />
+					</span>
+					<span className='sr-only'>Contains validation errors</span>
+				</>
+			)}
 			{/*same for unsaved changes, but body color */}
 			{isDirty && !hasError && (
-				<span aria-hidden className='relative inline-flex h-2 w-2' title="changed option">
-					{/* outer expanding ring that pings */}
-					<span className='absolute inline-flex h-full w-full rounded-full bg-pogolo-body opacity-75 animate-ping' />
-					{/* solid center dot */}
-					<span className='relative inline-flex h-2 w-2 rounded-full bg-pogolo-body' />
-				</span>
+				<>
+					<span aria-hidden className='relative inline-flex h-2 w-2' title="changed option">
+						{/* outer expanding ring that pings */}
+						<span className='absolute inline-flex h-full w-full rounded-full bg-pogolo-body opacity-75 animate-ping' />
+						{/* solid center dot */}
+						<span className='relative inline-flex h-2 w-2 rounded-full bg-pogolo-body' />
+					</span>
+					<span className='sr-only'>Contains unsaved changes</span>
+				</>
 			)}
 		</TabsTrigger>
 	)
@@ -249,20 +255,20 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 					<div className='relative flex flex-col gap-1'>
 						<div className='flex flex-row justify-between sm:items-center'>
 							<div>
-								<label id={`${fieldId}-label`} className='text-sm font-normal text-body'>
+								<label htmlFor={fieldId} className='text-sm font-normal text-body'>
 									{option.label}
 								</label>
 								<TomlKeyBadge option={option} />
 							</div>
 							<div className='max-sm:mt-2'>
 								<Toggle
+									id={fieldId}
 									name={name}
 									// current RHF value
 									checked={!!field.value}
 									onToggle={field.onChange}
 									disabled={disabled || disabledByOtherSetting}
 									disabledMessage={option.disabledMessage}
-									aria-labelledby={`${fieldId}-label`}
 									aria-invalid={!!fieldState.error}
 									aria-describedby={[
 										descriptionId,
@@ -332,7 +338,7 @@ function FieldRenderer({name, form}: {name: SettingName; form: ReturnType<typeof
 									]
 										.filter(Boolean)
 										.join(' ')}
-									className={`rounded bg-surface-input shadow-[inset_0_-1px_1px_0_rgba(255,255,255,0.2),inset_0_1px_1px_0_rgba(0,0,0,0.36)] p-3 text-body focus:ring-0 ring-offset-0 border-none max-sm:text-xs`}
+									className={`rounded bg-surface-input shadow-[inset_0_-1px_1px_0_rgba(255,255,255,0.2),inset_0_1px_1px_0_rgba(0,0,0,0.36)] p-3 text-body ring-offset-0 border-none max-sm:text-xs`}
 								>
 									<SelectValue placeholder='Select…' />
 								</SelectTrigger>
@@ -387,6 +393,7 @@ export default function SettingsCard() {
 	const restoreDefaults = useRestoreDefaults()
 	// Save dialog controlled state to avoid any double-open edge cases
 	const [isSaveOpen, setIsSaveOpen] = useState(false)
+	const saveButtonRef = useRef<HTMLButtonElement>(null)
 
 	const form = useForm<SettingsSchema>({
 		resolver: zodResolver(settingsSchema) as any,
@@ -459,7 +466,9 @@ export default function SettingsCard() {
 						<GradientBorderFromTop />
 						<CardHeader>
 							<div className='flex items-center justify-between'>
-								<CardTitle className='font-bold text-body text-xl pt-2'>Settings</CardTitle>
+								<CardTitle className='font-bold text-body text-xl pt-2'>
+									<h2>Settings</h2>
+								</CardTitle>
 								<div className='relative max-w-xs mt-2'>
 									<Search
 										aria-hidden='true'
@@ -470,10 +479,17 @@ export default function SettingsCard() {
 										value={query}
 										onChange={(e) => setQuery(e.target.value)}
 										placeholder='Search'
-										className='pl-10 border-none bg-surface-input shadow-[inset_0_-1px_1px_0_rgba(255,255,255,0.2),inset_0_1px_1px_0_rgba(0,0,0,0.36)] text-body placeholder:text-body-subtle focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-line'
+										className='pl-10 border-none bg-surface-input shadow-[inset_0_-1px_1px_0_rgba(255,255,255,0.2),inset_0_1px_1px_0_rgba(0,0,0,0.36)] text-body placeholder:text-body-subtle focus-visible:border-line'
 									/>
 								</div>
 							</div>
+							<p role='status' className='sr-only'>
+								{isSearching
+									? matchingFields.length === 0
+										? `No settings found for "${query}".`
+										: `${matchingFields.length} setting${matchingFields.length === 1 ? '' : 's'} found.`
+									: ''}
+							</p>
 						</CardHeader>
 						<CardContent>
 							<Tabs
@@ -485,6 +501,7 @@ export default function SettingsCard() {
 							>
 								{/* TabsList */}
 								<div
+									inert={isSearching}
 									className={clsx(
 										'relative w-full after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[1.5px] after:bg-white/20',
 										// hide the tabs list when searching without removing it from the DOM (prevents layout shift)
@@ -582,8 +599,10 @@ export default function SettingsCard() {
 									</AlertDialogHeader>
 
 									<AlertDialogFooter>
-										<AlertDialogCancel className='hover:bg-surface-raised'>No</AlertDialogCancel>
-										<AlertDialogConfirmDestructive onClick={onRestoreDefaults}>
+										<AlertDialogCancel type='button' className='hover:bg-surface-raised'>
+											No
+										</AlertDialogCancel>
+										<AlertDialogConfirmDestructive type='button' onClick={onRestoreDefaults}>
 											Yes
 										</AlertDialogConfirmDestructive>
 									</AlertDialogFooter>
@@ -591,8 +610,9 @@ export default function SettingsCard() {
 							</AlertDialog>
 
 							{/* SAVE BUTTON */}
-                            <Button
-                                className='hover:bg-good/40'
+							<Button
+								ref={saveButtonRef}
+								className='hover:bg-good/40'
 								type='button'
 								// We don't allow saving if the form is not dirty (meaning it is unchanged), is invalid, if we're still loading initial settings, if the form is submitting, or if the updated settings are pending
 								disabled={!isDirty || !isValid || isLoading || isSubmitting || updateSettings.isPending}
@@ -603,6 +623,7 @@ export default function SettingsCard() {
 							<SaveSettingsDialog
 								open={isSaveOpen}
 								onOpenChange={setIsSaveOpen}
+								triggerRef={saveButtonRef}
 								onSave={() => {
 									const submit = form.handleSubmit(onUpdateSettings)
 									submit()

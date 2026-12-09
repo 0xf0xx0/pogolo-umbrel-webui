@@ -20,7 +20,7 @@ export default function Header({className}: {className?: string}) {
 	return (
 		<header className={cn('flex items-end md:items-center justify-between mb-6 md:mb-8 w-full', className)}>
 			<div className='flex flex-row items-center gap-2.5 md:gap-3.5'>
-				<Logo aria-label='pogolo logo' className='w-12 md:w-15 h-12 md:h-15 shrink-0' />
+				<Logo aria-hidden='true' className='w-12 md:w-15 h-12 md:h-15 shrink-0' />
 				<div>
 					<h1
 						title={`pogolo v${info?.version} on ${info?.activeChain}`}
@@ -36,6 +36,7 @@ export default function Header({className}: {className?: string}) {
 								'inline-block transition-opacity duration-500 ease-in-out truncate max-w-50 md:max-w-90 font-fix',
 								isLoading ? 'opacity-0 select-none' : 'opacity-100',
 							)}
+							aria-hidden={isLoading}
 							title={info?.tag}
 						>
 							{isLoading || isError || !info?.tag ? placeholder : info.tag}

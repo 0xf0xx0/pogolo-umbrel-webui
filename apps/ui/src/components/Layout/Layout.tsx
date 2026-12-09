@@ -55,9 +55,9 @@ export function Layout() {
 				<Dock className='fixed bottom-4 left-1/2 -translate-x-1/2 z-30' />
 
 				{/* Header at the very top */}
-				<header className='flex justify-center'>
+				<div className='flex justify-center'>
 					<Header className='w-full max-w-3xl' />
-				</header>
+				</div>
 
 				{/* Main content below the header */}
 				{/* The outer scroll container is the full width of the viewport so that scrolling can be triggered outside of the inner floating column */}

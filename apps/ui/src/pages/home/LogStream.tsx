@@ -70,6 +70,10 @@ export default function LogStream() {
 	return (
 		<div
 			ref={viewportRef}
+			role='log'
+			aria-live='off'
+			aria-label='Pogolo log output'
+			tabIndex={0}
 			onScroll={onScroll}
 			className='ansi-log absolute inset-0 overflow-y-auto overflow-x-hidden px-4 pt-11 pb-4 font-mono text-xs leading-normal text-body-muted scrollbar-none [&::-webkit-scrollbar]:hidden'
 		>

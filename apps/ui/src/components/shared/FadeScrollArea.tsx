@@ -22,6 +22,7 @@ export default function FadeScrollArea({className, children, viewportRef: extern
 	const contentRef = React.useRef<HTMLDivElement | null>(null)
 	const [showTop, setShowTop] = React.useState(false)
 	const [showBottom, setShowBottom] = React.useState(false)
+	const [isScrollable, setIsScrollable] = React.useState(false)
 
 	const update = React.useCallback(() => {
 		const vp = viewportRef.current
@@ -29,9 +30,10 @@ export default function FadeScrollArea({className, children, viewportRef: extern
 		const EPS = 1
 		setShowTop(vp.scrollTop > EPS)
 		setShowBottom(vp.scrollHeight - vp.clientHeight - vp.scrollTop > EPS)
+		setIsScrollable(vp.scrollHeight - vp.clientHeight > EPS || vp.scrollWidth - vp.clientWidth > EPS)
 	}, [])
 
-	React.useLayoutEffect(update, [update])
+	React.useLayoutEffect(update, [update, children])
 	React.useEffect(() => {
 		const id = requestAnimationFrame(update)
 		return () => cancelAnimationFrame(id)
@@ -42,6 +44,7 @@ export default function FadeScrollArea({className, children, viewportRef: extern
 		if (!vp || !ct) return
 		vp.addEventListener('scroll', update)
 		const ro = new ResizeObserver(update)
+		ro.observe(vp)
 		ro.observe(ct)
 		return () => {
 			vp.removeEventListener('scroll', update)
@@ -61,6 +64,7 @@ export default function FadeScrollArea({className, children, viewportRef: extern
 					}
 				}}
 				data-slot='scroll-area-viewport'
+				tabIndex={isScrollable ? 0 : undefined}
 				className='size-full rounded-[inherit] transition-[color,box-shadow]
                    outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50
                    focus-visible:outline-1'

@@ -21,12 +21,12 @@ function ClientCard({ mini, info }: { mini: MiniGopherInfo; info: GopherInfo | u
 	return (
 		<div className='rounded-2xl bg-surface-raised border-line border-[0.5px] p-4 flex flex-col gap-3'>
 			<div className='flex items-baseline justify-between gap-2 min-w-0'>
-				<span className='text-body text-sm font-medium truncate' title={info?.nickname || mini.extranonce1}>
+				<h3 className='text-body text-sm font-medium truncate' title={info?.nickname || mini.extranonce1}>
 					{info?.nickname || mini.extranonce1}
 					{info?.nickname && (
 						<span className='text-body-subtle text-xs font-normal'> ({mini.extranonce1})</span>
 					)}
-				</span>
+				</h3>
 				<span className='text-body-faint text-xs italic shrink-0'>{protocol}</span>
 			</div>
 
@@ -95,9 +95,14 @@ export default function ClientList() {
 
 
 	return (
-		<InsightCard>
+		<InsightCard role='region' aria-labelledby='connected-gophers-heading'>
 			<CardHeader>
-				<CardTitle className='text-body text-xl font-normal'>
+				<CardTitle
+					id='connected-gophers-heading'
+					role='heading'
+					aria-level={2}
+					className='text-body text-xl font-normal'
+				>
 					Connected Gophers
 					{gophers.length > 0 && (
 						<span className='text-body-subtle text-base font-light ml-2'>{gophers.length}</span>

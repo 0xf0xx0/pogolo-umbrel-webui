@@ -8,9 +8,17 @@ type Props = {
 	className?: string
 	children: React.ReactNode
 	fadeColor?: string // hex color for fade gradient (defaults to black)
+	'aria-label'?: string
+	'aria-labelledby'?: string
 }
 
-export default function HorizontalFadeScroll({className, children, fadeColor = 'var(--background)'}: Props) {
+export default function HorizontalFadeScroll({
+	className,
+	children,
+	fadeColor = 'var(--background)',
+	'aria-label': ariaLabel,
+	'aria-labelledby': ariaLabelledBy,
+}: Props) {
 	const scrollRef = React.useRef<HTMLDivElement | null>(null)
 	const [showLeft, setShowLeft] = React.useState(false)
 	const [showRight, setShowRight] = React.useState(false)
@@ -68,7 +76,7 @@ export default function HorizontalFadeScroll({className, children, fadeColor = '
 		dragged.current = false
 	}
 
-	React.useLayoutEffect(update, [update])
+	React.useLayoutEffect(update, [update, children])
 
 	React.useEffect(() => {
 		const el = scrollRef.current
@@ -86,6 +94,10 @@ export default function HorizontalFadeScroll({className, children, fadeColor = '
 		<div className='relative'>
 			<div
 				ref={scrollRef}
+				role={ariaLabel || ariaLabelledBy ? 'region' : undefined}
+				aria-label={ariaLabel}
+				aria-labelledby={ariaLabelledBy}
+				tabIndex={showLeft || showRight ? 0 : undefined}
 				className={cn(
 					'overflow-x-auto overflow-y-hidden cursor-grab active:cursor-grabbing select-none',
 					// Hide scrollbar

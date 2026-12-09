@@ -1,5 +1,5 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import type {PointerEvent as ReactPointerEvent} from 'react'
+import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import type {FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent} from 'react'
 import {useQuery} from '@tanstack/react-query'
 
 import InsightCard from './InsightsCard'
@@ -128,6 +128,12 @@ function buildPath(
 }
 
 export default function HashrateChart() {
+	const chartId = useId()
+	const headingId = `${chartId}-heading`
+	const svgTitleId = `${chartId}-svg-title`
+	const svgDescriptionId = `${chartId}-svg-description`
+	const instructionsId = `${chartId}-instructions`
+
 	const {data: history, isLoading} = useQuery({
 		queryKey: ['pool', 'history'],
 		queryFn: () => api<MetricHistory>('/pool/history'),
@@ -188,6 +194,7 @@ export default function HashrateChart() {
 	}, [history])
 
 	const [activeSample, setActiveSample] = useState<ActiveSample | null>(null)
+	const [announceSample, setAnnounceSample] = useState(false)
 	const [plotLeft, setPlotLeft] = useState(DEFAULT_PLOT_LEFT)
 	const chartRef = useRef<HTMLDivElement>(null)
 	const ticks = domain ? buildTicks(domain) : []
@@ -211,12 +218,34 @@ export default function HashrateChart() {
 
 	useEffect(() => {
 		const dismissOnOutsidePointer = (event: PointerEvent) => {
-			if (!event.target || !chartRef.current?.contains(event.target as Node)) setActiveSample(null)
+			if (!event.target || !chartRef.current?.contains(event.target as Node)) {
+				setActiveSample(null)
+				setAnnounceSample(false)
+			}
 		}
 
 		document.addEventListener('pointerdown', dismissOnOutsidePointer)
 		return () => document.removeEventListener('pointerdown', dismissOnOutsidePointer)
 	}, [])
+
+	const showSample = (sampleIndex: number, y: number) => {
+		const startTimestamp = timestamps[0]
+		const endTimestamp = timestamps[count - 1]
+		const timestamp = timestamps[sampleIndex]
+		if (startTimestamp === undefined || endTimestamp === undefined || timestamp === undefined) return
+
+		setActiveSample({
+			timestamp,
+			x: (xForTimestamp(timestamp, startTimestamp, endTimestamp, plotLeft) / VIEW_WIDTH) * 100,
+			y,
+			points: series.map((s) => ({
+				seriesId: s.id,
+				label: s.label,
+				color: s.color,
+				value: s.values[sampleIndex] ?? null,
+			})),
+		})
+	}
 
 	const showValues = (event: ReactPointerEvent<SVGSVGElement>) => {
 		if (count < 2) return
@@ -240,32 +269,77 @@ export default function HashrateChart() {
 			}
 		}
 
-		const timestamp = timestamps[sampleIndex]
-		if (timestamp === undefined) return
-
-		setActiveSample({
-			timestamp,
-			x: (xForTimestamp(timestamp, startTimestamp, endTimestamp, plotLeft) / VIEW_WIDTH) * 100,
-			y: Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)) * VIEW_HEIGHT,
-			points: series.map((s) => ({
-				seriesId: s.id,
-				label: s.label,
-				color: s.color,
-				value: s.values[sampleIndex] ?? null,
-			})),
-		})
+		// Announce deliberate taps/clicks, but not continuous pointer movement.
+		setAnnounceSample(event.type === 'pointerdown')
+		showSample(sampleIndex, Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)) * VIEW_HEIGHT)
 	}
 
 	const hideValue = (event: ReactPointerEvent<SVGSVGElement>) => {
 		// Touch pointers leave the SVG immediately after a tap; keep that tooltip
 		// visible until the chart is tapped again.
-		if (event.pointerType !== 'touch') setActiveSample(null)
+		if (event.pointerType !== 'touch') {
+			setActiveSample(null)
+			setAnnounceSample(false)
+		}
 	}
 
+	const showKeyboardSample = (event: KeyboardEvent<HTMLDivElement>) => {
+		const currentIndex = activeSample ? timestamps.indexOf(activeSample.timestamp) : count - 1
+		const lastIndex = count - 1
+		let nextIndex: number
+
+		switch (event.key) {
+			case 'ArrowLeft':
+			case 'ArrowDown':
+				nextIndex = Math.max(0, (currentIndex >= 0 ? currentIndex : lastIndex) - 1)
+				break
+			case 'ArrowRight':
+			case 'ArrowUp':
+				nextIndex = Math.min(lastIndex, (currentIndex >= 0 ? currentIndex : lastIndex) + 1)
+				break
+			case 'Home':
+				nextIndex = 0
+				break
+			case 'End':
+				nextIndex = lastIndex
+				break
+			case 'Escape':
+				setActiveSample(null)
+				setAnnounceSample(false)
+				return
+			default:
+				return
+		}
+
+		event.preventDefault()
+		setAnnounceSample(true)
+		showSample(nextIndex, VIEW_HEIGHT / 2)
+	}
+
+	const focusChart = () => {
+		setAnnounceSample(true)
+		if (!activeSample) showSample(count - 1, VIEW_HEIGHT / 2)
+	}
+
+	const blurChart = (event: FocusEvent<HTMLDivElement>) => {
+		if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget as Node)) return
+		setActiveSample(null)
+		setAnnounceSample(false)
+	}
+
+	const activeSampleText = activeSample
+		? `${new Date(activeSample.timestamp).toLocaleString()}: ${activeSample.points
+				.map((point) => {
+					const hashrate = point.value === null ? null : formatHashrate(point.value)
+					return `${point.label}: ${hashrate ? `${hashrate.value} ${hashrate.unit}` : 'no data'}`
+				})
+				.join('; ')}`
+		: ''
+
 	return (
-		<InsightCard>
+		<InsightCard role='region' aria-labelledby={headingId}>
 			<CardHeader>
-				<CardTitle className='text-body text-xl font-normal'>
+				<CardTitle id={headingId} role='heading' aria-level={2} className='text-body text-xl font-normal'>
 					Hashrate <span className='text-body-faint text-xs'>log scale</span>
 				</CardTitle>
 			</CardHeader>
@@ -279,17 +353,33 @@ export default function HashrateChart() {
 					</div>
 				) : (
 					<div className='flex flex-col gap-3'>
-						<div ref={chartRef} className='relative h-50'>
+						<div
+							ref={chartRef}
+							role='group'
+							aria-labelledby={headingId}
+							aria-describedby={instructionsId}
+							tabIndex={0}
+							onKeyDown={showKeyboardSample}
+							onFocus={focusChart}
+							onBlur={blurChart}
+							className='relative h-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+						>
 							<svg
 								viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
 								preserveAspectRatio='none'
 								className='w-full h-50 overflow-visible cursor-crosshair touch-pan-y'
 								role='img'
-								aria-label='Log-scaled hashrate over time, pool total and each connected miner'
+								aria-labelledby={svgTitleId}
+								aria-describedby={svgDescriptionId}
 								onPointerMove={showValues}
 								onPointerDown={showValues}
 								onPointerLeave={hideValue}
 							>
+								<title id={svgTitleId}>Hashrate over time</title>
+								<desc id={svgDescriptionId}>
+									Log-scaled hashrate for the pool total and each connected miner. Use the arrow keys on the chart to
+									inspect individual samples.
+								</desc>
 								{/* Five log-spaced grid lines on md+, reduced to three below md. */}
 								{ticks.map((tick, index) => (
 									<line
@@ -325,6 +415,7 @@ export default function HashrateChart() {
 							{ticks.map((tick, index) => (
 								<span
 									key={tick.y}
+									aria-hidden='true'
 									className={`absolute left-0 -translate-y-1/2 truncate px-2 text-[10px] leading-4 text-good pointer-events-none ${index % 2 === 0 ? 'block' : 'hidden md:block'}`}
 									style={{
 										top: `${(tick.y / VIEW_HEIGHT) * 100}%`,
@@ -342,6 +433,7 @@ export default function HashrateChart() {
 										style={{left: `${activeSample.x}%`}}
 									/>
 									<div
+										aria-hidden='true'
 										className='absolute z-10 w-48 rounded-lg border border-line-strong bg-surface-input/95 px-2.5 py-2 text-xs shadow-lg pointer-events-none'
 										style={{
 											left: `clamp(96px, ${activeSample.x}%, calc(100% - 96px))`,
@@ -379,6 +471,14 @@ export default function HashrateChart() {
 									</div>
 								</>
 							)}
+						</div>
+
+						<p id={instructionsId} className='sr-only'>
+							Use the left and right arrow keys to inspect samples, Home and End to jump to the first or last sample,
+							and Escape to dismiss the values.
+						</p>
+						<div aria-live='polite' aria-atomic='true' className='sr-only'>
+							{announceSample ? activeSampleText : ''}
 						</div>
 
 						{/* Legend pairs each colour with its dash pattern and label */}

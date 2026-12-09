@@ -20,7 +20,14 @@ export default function HomePage() {
 
 	return (
 		<>
-			<Card className='bg-card-gradient backdrop-blur-2xl border-none mb-5 pt-4 pb-0 md:pb-4 rounded-3xl'>
+			<Card
+				role='region'
+				aria-labelledby='pool-overview-heading'
+				className='bg-card-gradient backdrop-blur-2xl border-none mb-5 pt-4 pb-0 md:pb-4 rounded-3xl'
+			>
+				<h2 id='pool-overview-heading' className='sr-only'>
+					Pool overview
+				</h2>
 				<GradientBorderTopBottom depth='7%' />
 				<CardContent className='flex flex-col md:flex-row px-4 items-center'>
 					{/* Live pogolo log output + running status */}
@@ -33,7 +40,7 @@ export default function HomePage() {
 						<AnimatePresence mode='wait'>
 							{/* Only show status when we have data (not loading) */}
 							{!isStatusLoading && (
-								<motion.h3
+								<motion.div
 									// the key prop tells Motion when state flips
 									key={running ? 'running' : 'stopped'}
 									initial={{opacity: 0}}
@@ -46,13 +53,13 @@ export default function HomePage() {
 
 									{running ? (
 										<>
-											<span className='text-running text-sm font-medium ml-1'>Running</span>
+											<span role='status' className='text-running text-sm font-medium ml-1'>Running</span>
 											{uptime && <span className='text-body-muted text-sm font-normal'>for {uptime}</span>}
 										</>
 									) : (
-										<span className='text-stopped text-sm font-medium ml-1'>Not running</span>
+										<span role='status' className='text-stopped text-sm font-medium ml-1'>Not running</span>
 									)}
-								</motion.h3>
+								</motion.div>
 							)}
 						</AnimatePresence>
 					</div>
@@ -66,8 +73,10 @@ export default function HomePage() {
 
 			{/* Found blocks — horizontally scrollable on mobile */}
 			<div className='w-full mt-4'>
-				<span className='text-body-subtle text-sm font-normal ml-4'>Blocks Found</span>
-				<HorizontalFadeScroll>
+				<h2 id='found-blocks-heading' className='text-body-subtle text-sm font-normal ml-4'>
+					Blocks Found
+				</h2>
+				<HorizontalFadeScroll aria-labelledby='found-blocks-heading'>
 					<FoundBlocks />
 				</HorizontalFadeScroll>
 			</div>

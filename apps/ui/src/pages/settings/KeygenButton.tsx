@@ -1,7 +1,7 @@
 // Fills a setting with a fresh SV2 keypair from the keygen wasm (see main.tsx).
 // Renders nothing if the wasm hasn't loaded, so a failed init just hides the button.
 
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 
 import {Button} from '@/components/ui/button'
 import {
@@ -28,6 +28,7 @@ export default function KeygenButton({
 }) {
 	const [ready, setReady] = useState(hasKeygen)
 	const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+	const triggerRef = useRef<HTMLButtonElement>(null)
 
 	// The wasm loads async, so it may finish after this renders
 	useEffect(() => {
@@ -44,7 +45,8 @@ export default function KeygenButton({
 	return (
 		<>
 			<Button
-                type='button'
+				ref={triggerRef}
+				type='button'
 				disabled={disabled}
 				// Only ask before replacing an existing key
 				onClick={() => (currentValue ? setIsConfirmOpen(true) : generate())}
@@ -53,7 +55,13 @@ export default function KeygenButton({
 			</Button>
 
 			<AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-				<AlertDialogContent className='bg-card-gradient backdrop-blur-2xl border-line border-[0.5px] rounded-2xl'>
+				<AlertDialogContent
+					onCloseAutoFocus={(event) => {
+						event.preventDefault()
+						triggerRef.current?.focus()
+					}}
+					className='bg-card-gradient backdrop-blur-2xl border-line border-[0.5px] rounded-2xl'
+				>
 					<AlertDialogHeader>
 						<AlertDialogTitle className='font-normal text-body text-xl text-left'>
 							Replace authority keypair?
@@ -65,8 +73,10 @@ export default function KeygenButton({
 					</AlertDialogHeader>
 
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogConfirm onClick={generate}>Replace</AlertDialogConfirm>
+						<AlertDialogCancel type='button'>Cancel</AlertDialogCancel>
+						<AlertDialogConfirm type='button' onClick={generate}>
+							Replace
+						</AlertDialogConfirm>
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>

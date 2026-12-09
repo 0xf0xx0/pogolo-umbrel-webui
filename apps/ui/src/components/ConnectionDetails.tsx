@@ -37,6 +37,7 @@ export default function ConnectionDetails() {
 		<Dialog>
 			<DialogTrigger asChild>
 				<Button
+					type='button'
 					aria-label='Connect a gopher'
 					className='not-last-of-type:cursor-pointer rounded-full bg-button-gradient backdrop-blur-xl'
 				>
@@ -178,7 +179,7 @@ function QR({value}: {value?: string}) {
 			{/* Pogolo logo overlay */}
 			<div className='absolute inset-1/2 -translate-x-1/2 -translate-y-1/2 w-1/3 h-1/3 p-2 shadow-md pointer-events-none select-none'>
 				<div className='w-full h-full flex items-center justify-center bg-stone-900 rounded-md p-1.5'>
-					<Logo className='w-full h-full' />
+					<Logo aria-hidden='true' className='w-full h-full' />
 				</div>
 			</div>
 

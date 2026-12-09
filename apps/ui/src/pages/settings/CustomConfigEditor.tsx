@@ -39,7 +39,7 @@ export default function CustomConfigEditor() {
 					[&::-webkit-scrollbar-thumb]:hover:bg-[hsla(0,0%,100%,0.25)]
 					[&::-webkit-scrollbar-track]:bg-transparent
 					scrollbar-thin [scrollbar-color:hsla(0,0%,100%,0.15)_transparent]
-					focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-line-strong'
+					focus-visible:border-line-strong'
 				placeholder='# key = value'
 				value={text}
 				onChange={(e) => setText(e.target.value)}

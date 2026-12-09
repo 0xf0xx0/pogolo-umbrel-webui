@@ -1,4 +1,3 @@
-import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {NavLink, useLocation} from 'react-router-dom'
 import {motion} from 'framer-motion'
 
@@ -16,7 +15,7 @@ import {cn} from '@/lib/utils'
 export default function Dock({className}: {className?: string}) {
 	const {pathname} = useLocation()
 	// We don't have subroutes, so exact matching covers all valid paths
-	// and allows the Dock to not show a selected tab on 404 routes that start with a valid route (e.g. '/insightss')
+	// and leaves every destination unmarked on 404 routes that start with a valid route (e.g. '/insightss')
 	// Query parameters (?tab=advanced) don't affect pathname, so this is safe
 	const activeTab =
 		pathname === '/'
@@ -29,81 +28,63 @@ export default function Dock({className}: {className?: string}) {
 						'none'
 
 	return (
-		<Tabs value={activeTab} className={cn('w-max', className)}>
-			<TabsList className='relative flex rounded-full bg-dock-gradient py-6 px-1.5 backdrop-blur-2xl ring-white/6'>
+		<nav aria-label='Primary' className={cn('w-max', className)}>
+			<div className='relative inline-flex h-9 w-fit items-center justify-center rounded-full bg-dock-gradient py-6 px-1.5 backdrop-blur-2xl ring-white/6'>
 				<GradientBorderFromTop />
 
-				<DockTrigger value='/' to='/' Icon={HomeIcon} label='Home' active={activeTab === '/'} />
-				<DockTrigger
-					value='insights'
-					to='/insights'
-					Icon={InsightsIcon}
-					label='Insights'
-					active={activeTab === 'insights'}
-				/>
-				<DockTrigger
-					value='settings'
-					to='/settings'
-					Icon={SettingsIcon}
-					label='Settings'
-					active={activeTab === 'settings'}
-				/>
-			</TabsList>
-		</Tabs>
+				<DockTrigger to='/' Icon={HomeIcon} label='Home' active={activeTab === '/'} />
+				<DockTrigger to='/insights' Icon={InsightsIcon} label='Insights' active={activeTab === 'insights'} />
+				<DockTrigger to='/settings' Icon={SettingsIcon} label='Settings' active={activeTab === 'settings'} />
+			</div>
+		</nav>
 	)
 }
 
 function DockTrigger({
-	value,
 	to,
 	Icon,
 	label,
 	active,
 }: {
-	value: string
 	to: string
 	Icon: React.FC<React.SVGProps<SVGSVGElement>>
 	label: string
 	active: boolean
 }) {
 	return (
-		<TabsTrigger
-			value={value}
-			asChild
-			className='cursor-pointer rounded-full py-4.5 px-3 data-[state=active]:bg-transparent transition-colors'
+		<NavLink
+			to={to}
+			end={to === '/'}
+			data-state={active ? 'active' : 'inactive'}
+			className='group relative inline-flex h-[calc(100%-1px)] flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-transparent px-3 py-4.5 text-body-muted text-sm font-medium whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:outline-1 data-[state=active]:bg-transparent data-[state=active]:text-body data-[state=active]:delay-200 data-[state=active]:shadow-sm'
 		>
-			<NavLink
-				to={to}
-				className='group relative inline-flex items-center gap-1 rounded-full text-body-muted transition-colors data-[state=active]:text-body data-[state=active]:delay-200'
-			>
-				{/* This is the sliding pill that only exists inside the active trigger, and is used to create the illusion of a pill sliding between the tabs.*/}
-				{active && (
-					<motion.span
-						layoutId='dock-pill'
-						className='absolute inset-0 -z-10 rounded-full bg-surface-input'
-						transition={{type: 'tween', ease: 'easeInOut', duration: 0.2}}
-					>
-						<GradientBorderFromTop />
-					</motion.span>
-				)}
-
-				{/* icon: only rendered when active, but animates in/out smoothly */}
-				<motion.div
-					layout
-					initial={false}
-					animate={active ? 'show' : 'hide'}
-					variants={{
-						show: {width: 18, opacity: 1, marginRight: 0},
-						hide: {width: 0, opacity: 0, marginRight: 0},
-					}}
-					transition={{duration: 0.15}}
-					className='overflow-hidden shrink-0'
+			{/* This sliding pill only exists inside the active link, creating the illusion that it slides between destinations.*/}
+			{active && (
+				<motion.span
+					layoutId='dock-pill'
+					className='absolute inset-0 -z-10 rounded-full bg-surface-input'
+					transition={{type: 'tween', ease: 'easeInOut', duration: 0.2}}
 				>
-					{active && <Icon className='h-5 w-5' />}
-				</motion.div>
+					<GradientBorderFromTop />
+				</motion.span>
+			)}
 
-				<span className='text-xs font-bold'>{label}</span>
-			</NavLink>
-		</TabsTrigger>
+			{/* icon: only rendered when active, but animates in/out smoothly */}
+			<motion.div
+				layout
+				initial={false}
+				animate={active ? 'show' : 'hide'}
+				variants={{
+					show: {width: 18, opacity: 1, marginRight: 0},
+					hide: {width: 0, opacity: 0, marginRight: 0},
+				}}
+				transition={{duration: 0.15}}
+				className='overflow-hidden shrink-0'
+			>
+				{active && <Icon aria-hidden='true' focusable='false' className='h-5 w-5' />}
+			</motion.div>
+
+			<span className='text-xs font-bold'>{label}</span>
+		</NavLink>
 	)
 }

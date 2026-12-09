@@ -31,6 +31,7 @@ export default function About() {
 		<Dialog>
 			<DialogTrigger asChild>
 				<Button
+					type='button'
 					aria-label='About pogolo'
 					className='not-last-of-type:cursor-pointer rounded-full bg-button-gradient backdrop-blur-xl'
 				>
@@ -56,7 +57,7 @@ export default function About() {
 				<DialogHeader>
 					<DialogTitle asChild className='font-bold text-body text-lg text-left'>
 						<h2 className='flex items-center gap-2'>
-							<Logo className='w-15 h-15 text-body' />
+							<Logo aria-hidden='true' className='w-15 h-15 text-body' />
 
 							<span>
 								pogolo{' '}

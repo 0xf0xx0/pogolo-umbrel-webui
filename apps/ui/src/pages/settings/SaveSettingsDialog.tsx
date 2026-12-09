@@ -1,3 +1,5 @@
+import type {RefObject} from 'react'
+
 import {
 	AlertDialog,
 	AlertDialogContent,
@@ -13,12 +15,19 @@ interface SaveSettingsDialogProps {
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	onSave: () => void
+	triggerRef: RefObject<HTMLButtonElement | null>
 }
 
-export default function SaveSettingsDialog({open, onOpenChange, onSave}: SaveSettingsDialogProps) {
+export default function SaveSettingsDialog({open, onOpenChange, onSave, triggerRef}: SaveSettingsDialogProps) {
 	return (
 		<AlertDialog open={open} onOpenChange={onOpenChange}>
-			<AlertDialogContent className='bg-card-gradient backdrop-blur-2xl border-line border-[0.5px] rounded-2xl'>
+			<AlertDialogContent
+				onCloseAutoFocus={(event) => {
+					event.preventDefault()
+					triggerRef.current?.focus()
+				}}
+				className='bg-card-gradient backdrop-blur-2xl border-line border-[0.5px] rounded-2xl'
+			>
 				<AlertDialogHeader>
 					<AlertDialogTitle className='font-normal text-body text-xl text-left'>
 						Save changes?
@@ -30,8 +39,9 @@ export default function SaveSettingsDialog({open, onOpenChange, onSave}: SaveSet
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogConfirm
+					<AlertDialogCancel type='button'>Cancel</AlertDialogCancel>
+					<AlertDialogConfirm
+						type='button'
 						onClick={() => {
 							onOpenChange(false)
 							onSave()

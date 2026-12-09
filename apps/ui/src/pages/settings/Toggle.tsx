@@ -1,18 +1,18 @@
+import type {ComponentProps} from 'react'
+
 import {Switch} from '@/components/ui/switch'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 
-interface ToggleProps {
-	name: string
+type ToggleProps = Omit<ComponentProps<typeof Switch>, 'checked' | 'onCheckedChange'> & {
 	checked: boolean
-	disabled?: boolean
 	onToggle: (v: boolean) => void
 	disabledMessage?: string
 }
 
-export default function Toggle({name, checked, disabled, onToggle, disabledMessage}: ToggleProps) {
+export default function Toggle({checked, onToggle, disabled, disabledMessage, ...props}: ToggleProps) {
 	const core = (
 		<Switch
-			name={name}
+			{...props}
 			checked={checked}
 			onCheckedChange={onToggle}
 			disabled={disabled}
@@ -27,12 +27,16 @@ export default function Toggle({name, checked, disabled, onToggle, disabledMessa
 		/>
 	)
 
-	// show tooltip only when disabled AND we have a message
+	// Disabled buttons cannot receive focus, so the wrapper lets keyboard users reveal the explanation.
 	if (disabled && disabledMessage) {
 		return (
 			<TooltipProvider delayDuration={300}>
 				<Tooltip>
-					<TooltipTrigger asChild>{core}</TooltipTrigger>
+					<TooltipTrigger asChild>
+						<span tabIndex={0} className='inline-flex'>
+							{core}
+						</span>
+					</TooltipTrigger>
 					<TooltipContent side='left' className='max-w-xs text-center'>
 						{disabledMessage}
 					</TooltipContent>
